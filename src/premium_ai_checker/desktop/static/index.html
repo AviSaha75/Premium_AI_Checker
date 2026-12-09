@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Premium AI Checker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --panel: #111827;
+    --border: #1e293b;
+    --accent: #38bdf8;
+    --accent2: #2dd4bf;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --green: #34d399;
+    --yellow: #fbbf24;
+    --orange: #fb923c;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    height: 56px;
+    background: #0d1526;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0a0f1e;
+  }
+  .brand-name {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .version-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: #151e32;
+  }
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-link:hover { color: var(--text); }
+  .nav-link.active { color: var(--accent); }
+
+  /* Toggle switch */
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .toggle {
+    width: 42px;
+    height: 22px;
+    background: #1e293b;
+    border-radius: 11px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: #f8fafc;
+    border-radius: 50%;
+    transition: left 0.3s;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.on::after { left: 23px; }
+
+  /* ── Layout ── */
+  .main {
+    display: grid;
+    grid-template-columns: 1.35fr 0.85fr;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  /* ── Editor panel ── */
+  .editor-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .editor-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .editor-area {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0f172a;
+    min-height: 340px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .editor-area.drag-over {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.05);
+  }
+  .drop-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 600;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .editor-area.drag-over .drop-overlay { display: flex; }
+
+  #textInput {
+    width: 100%;
+    height: 100%;
+    min-height: 340px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 16px;
+    resize: vertical;
+    font-family: inherit;
+  }
+  #highlightView {
+    display: none;
+    padding: 16px;
+    min-height: 340px;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .suspicious {
+    background: rgba(251, 191, 36, 0.18);
+    border-radius: 3px;
+    padding: 1px 2px;
+  }
+  .artifact-hl {
+    background: rgba(248, 113, 113, 0.25);
+    border-radius: 3px;
+    padding: 1px 2px;
+    border-bottom: 1px dashed var(--red);
+  }
+
+  .editor-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .word-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #1e293b;
+    color: var(--text);
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: #263550; }
+  .btn-primary {
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+    border-color: transparent;
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn-primary:hover { opacity: 0.9; background: linear-gradient(135deg, #0284c7, #0ea5e9); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-icon { font-size: 14px; }
+
+  .status-bar {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 16px;
+  }
+  .status-bar.error { color: var(--red); }
+  .status-bar.success { color: var(--green); }
+
+  /* ── Results panel ── */
+  .meter-wrap {
+    text-align: center;
+    padding: 20px 0 8px;
+    position: relative;
+  }
+  .meter-svg {
+    width: 150px;
+    height: 150px;
+    transform: rotate(-90deg);
+  }
+  .meter-bg {
+    fill: none;
+    stroke: #1e293b;
+    stroke-width: 10;
+  }
+  .meter-fg {
+    fill: none;
+    stroke: url(#meterGrad);
+    stroke-width: 10;
+    stroke-linecap: round;
+    stroke-dasharray: 408;
+    stroke-dashoffset: 408;
+    transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .meter-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+  .meter-pct {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .meter-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .verdict-pill {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 14px 0 8px;
+    transition: all 0.3s;
+  }
+  .verdict-low { background: #064e3b; color: #6ee7b7; }
+  .verdict-medium { background: #713f12; color: #fde68a; }
+  .verdict-high { background: #7f1d1d; color: #fca5a5; }
+  .verdict-none { background: #1e293b; color: var(--muted); }
+  .verdict-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 18px 0;
+  }
+
+  /* Metric bars */
+  .metric {
+    margin-bottom: 16px;
+  }
+  .metric-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .metric-name {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .metric-val {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .metric-tag {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 3px;
+  }
+  .bar-track {
+    height: 6px;
+    background: #1e293b;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #38bdf8, #2dd4bf);
+    width: 0%;
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .bar-fill.warn { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar-fill.bad { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+  /* Insights */
+  .insights-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .insight-item {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .insight-item .ic { flex-shrink: 0; margin-top: 1px; }
+  .insight-item.good .ic { color: var(--green); }
+  .insight-item.warn .ic { color: var(--yellow); }
+  .insight-item.bad .ic { color: var(--red); }
+
+  .warnings-box {
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #fde68a;
+    margin-bottom: 14px;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .results-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .results-footer .btn { flex: 1; justify-content: center; }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 20px 0;
+    line-height: 1.6;
+  }
+
+  /* Spinner */
+  .spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s;
+    z-index: 200;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">&lt;/&gt;</div>
+    <div class="brand-name">Premium AI Checker</div>
+    <div class="version-pill">v1.0 · Desktop App</div>
+  </div>
+  <div class="header-nav">
+    <div class="nav-link active" onclick="switchTab(this)">🔍 Analyze</div>
+    <div class="nav-link" onclick="switchTab(this)">🕐 History</div>
+    <div class="nav-link" onclick="switchTab(this)">API</div>
+    <div class="toggle-wrap">
+      <div class="toggle" id="llmToggle" onclick="toggleLlm()"></div>
+      <span>LLM Verification</span>
+    </div>
+    <div class="nav-link" onclick="showToast('Theme switching coming soon')">⚙️</div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Left: Editor Panel -->
+  <div class="panel" id="editorPanel">
+    <div class="editor-title">Analyze text for AI-generated patterns…</div>
+    <div class="editor-subtitle">Paste text or drop a file (.txt, .md, .pdf, .docx)</div>
+
+    <div class="editor-area" id="dropZone">
+      <div class="drop-overlay">📄 Drop file to load text</div>
+      <textarea id="textInput" placeholder="Paste your text here, or drop a .txt / .md file onto this area…"></textarea>
+      <div id="highlightView"></div>
+    </div>
+
+    <div class="editor-footer">
+      <div class="word-count" id="wordCount">0 words · 0 characters</div>
+      <div class="btn-group">
+        <button class="btn" onclick="loadSample('ai')"><span class="btn-icon">⟳</span> Load AI Sample</button>
+        <button class="btn" onclick="loadSample('human')"><span class="btn-icon">👤</span> Load Human Sample</button>
+        <button class="btn" onclick="clearText()">Clear</button>
+        <button class="btn btn-primary" id="analyzeBtn" onclick="runAnalysis()">
+          <span class="spinner" id="spinner"></span>
+          <span id="analyzeLabel">Analyze Text</span>
+        </button>
+      </div>
+    </div>
+    <div class="status-bar" id="statusBar"></div>
+  </div>
+
+  <!-- Right: Results Panel -->
+  <div class="panel">
+    <div class="meter-wrap">
+      <svg class="meter-svg" viewBox="0 0 150 150">
+        <defs>
+          <linearGradient id="meterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#2dd4bf"/>
+          </linearGradient>
+        </defs>
+        <circle class="meter-bg" cx="75" cy="75" r="65"/>
+        <circle class="meter-fg" id="meterArc" cx="75" cy="75" r="65"/>
+      </svg>
+      <div class="meter-center">
+        <div class="meter-pct" id="meterPct">—</div>
+        <div class="meter-label">AI Likelihood</div>
+      </div>
+    </div>
+
+    <div style="text-align:center">
+      <div class="verdict-pill verdict-none" id="verdictPill">Awaiting analysis</div>
+      <div class="verdict-sub" id="verdictSub">Paste text and click "Analyze Text"</div>
+    </div>
+
+    <div class="warnings-box" id="warningsBox"></div>
+
+    <div class="divider"></div>
+
+    <div id="metricsArea">
+      <div class="empty-state">Run an analysis to see the detailed metric breakdown.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="insights-title">Key Insights</div>
+    <div id="insightsArea">
+      <div class="empty-state" style="padding:8px 0">Insights will appear here after analysis.</div>
+    </div>
+
+    <div class="results-footer">
+      <button class="btn" onclick="exportReport()"><span class="btn-icon">⬇</span> Export Report</button>
+      <button class="btn" id="copyBtn" onclick="copySummary()"><span class="btn-icon">⧉</span> Copy Summary</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──
+let useLlm = false;
+let lastResult = null;
+let highlightMode = false;
+
+// ── Samples ──
+const SAMPLES = {
+  ai: `Furthermore, it is important to note that artificial intelligence has significantly transformed various industries in recent years. Moreover, the advent of large language models represents a paradigm shift in how we interact with technology. Additionally, these systems are capable of generating human-like text with remarkable accuracy.
+
+Consequently, organizations across multiple sectors have begun to integrate AI solutions into their workflows. Therefore, it is crucial to understand both the benefits and the limitations of these technologies. However, it should be noted that AI systems are not without their challenges.
+
+In conclusion, artificial intelligence will continue to play an increasingly important role in shaping the future. Overall, the technology offers numerous opportunities for innovation and efficiency. Ultimately, responsible deployment and ethical considerations must remain at the forefront of any AI strategy.`,
+
+  human: `I walked down to the corner shop this morning because we'd run out of milk, and the guy behind the counter — old Reg, he's been there forever — just looked at me and said "you look like you need the good biscuits." He was right, I did. I grabbed a packet of digestives and headed back home through the park where the chestnut trees are dropping everything.
+
+By the time I got in, the kettle had barely cooled from the last cup. My neighbour Pam was leaning over the fence again telling me about her tomatoes, which are apparently out of control this year. "It's the weather," she said. I tried to be sympathetic but honestly I was just thinking about those biscuits.
+
+There's something about a slow morning like that. Nothing dramatic. Just milk, biscuits, and a neighbour who cannot stop talking about tomatoes. I'll take it.`
+};
+
+// ── Element refs ──
+const ta = document.getElementById('textInput');
+const hl = document.getElementById('highlightView');
+const wcEl = document.getElementById('wordCount');
+const dropZone = document.getElementById('dropZone');
+const statusBar = document.getElementById('statusBar');
+
+// ── Live word count ──
+ta.addEventListener('input', () => {
+  updateWordCount();
+  if (highlightMode) exitHighlight();
+});
+
+function updateWordCount() {
+  const text = ta.value;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const chars = text.length;
+  wcEl.textContent = `${words.toLocaleString()} words · ${chars.toLocaleString()} characters`;
+}
+
+// ── Drag & drop ──
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', async e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  await loadFile(file);
+});
+
+async function loadFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  setStatus(`Loading ${file.name}…`, '');
+  if (ext === 'txt' || ext === 'md') {
+    const text = await file.text();
+    ta.value = text;
+    updateWordCount();
+    setStatus(`Loaded ${file.name} (${text.length.toLocaleString()} chars)`, 'success');
+  } else if (ext === 'docx') {
+    setStatus('DOCX detected — use the 📎 file button or convert to .txt first. Native DOCX parsing coming soon.', 'error');
+  } else if (ext === 'pdf') {
+    setStatus('PDF detected — native PDF extraction coming soon. Please paste text or use a .txt file.', 'error');
+  } else {
+    setStatus(`Unsupported file type ".${ext}" — use .txt or .md`, 'error');
+  }
+}
+
+// ── Samples ──
+function loadSample(kind) {
+  exitHighlight();
+  ta.value = SAMPLES[kind];
+  updateWordCount();
+  setStatus(`Loaded ${kind === 'ai' ? 'AI-style' : 'human'} sample (${SAMPLES[kind].split(/\s+/).length} words). Click "Analyze Text" to run.`, 'success');
+}
+
+function clearText() {
+  exitHighlight();
+  ta.value = '';
+  lastResult = null;
+  updateWordCount();
+  setStatus('', '');
+  resetResults();
+}
+
+// ── LLM toggle ──
+function toggleLlm() {
+  useLlm = !useLlm;
+  document.getElementById('llmToggle').classList.toggle('on', useLlm);
+  if (useLlm) {
+    showToast('LLM Verification ON — requires FREELLM_API_KEY env var');
+  } else {
+    showToast('LLM Verification OFF (statistical + artifact signals only)');
+  }
+}
+
+// ── Tabs (decorative for now) ──
+function switchTab(el) {
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+  el.classList.add('active');
+  if (!el.textContent.includes('Analyze')) {
+    showToast('This view is a placeholder in the desktop build');
+  }
+}
+
+// ── Analysis ──
+async function runAnalysis() {
+  const text = ta.value.trim();
+  if (!text) {
+    setStatus('⚠ Paste some text first, or load a sample.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('analyzeBtn');
+  const spin = document.getElementById('spinner');
+  const label = document.getElementById('analyzeLabel');
+  btn.disabled = true;
+  spin.style.display = 'block';
+  label.textContent = useLlm ? 'Querying LLM judge…' : 'Analyzing…';
+  setStatus('Running multi-signal analysis (statistical + artifact' + (useLlm ? ' + LLM judge' : '') + ')…', '');
+
+  try {
+    let result;
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.analyze_text) {
+      result = await window.pywebview.api.analyze_text(text, useLlm);
+    } else {
+      // Fallback when opened in a regular browser (dev mode via HTTP server)
+      setStatus('⚠ Desktop bridge not available — open via the pywebview app (premium-ai-checker desktop).', 'error');
+      return;
+    }
+    lastResult = result;
+    renderResult(result, text);
+    setStatus(`Analysis complete — ${result.word_count} words · overall ${result.overall_score}/100 (${result.confidence})`, 'success');
+  } catch (err) {
+    setStatus('Analysis failed: ' + err, 'error');
+  } finally {
+    btn.disabled = false;
+    spin.style.display = 'none';
+    label.textContent = 'Analyze Text';
+  }
+}
+
+function renderResult(result, originalText) {
+  const score = result.overall_score || 0;
+
+  // ── Meter ──
+  const arc = document.getElementById('meterArc');
+  const circumference = 408;
+  const offset = circumference - (score / 100) * circumference;
+  arc.style.strokeDashoffset = offset;
+  document.getElementById('meterPct').textContent = Math.round(score) + '%';
+
+  // ── Verdict pill ──
+  const pill = document.getElementById('verdictPill');
+  const sub = document.getElementById('verdictSub');
+  pill.className = 'verdict-pill ';
+  if (score < 35) {
+    pill.classList.add('verdict-low');
+    pill.textContent = 'Low AI Likelihood';
+    sub.textContent = `Highly likely human-written · ${confidenceLabel(result.confidence)} confidence`;
+  } else if (score < 70) {
+    pill.classList.add('verdict-medium');
+    pill.textContent = 'Uncertain — Mixed Signals';
+    sub.textContent = `Inconclusive · ${confidenceLabel(result.confidence)} confidence`;
+  } else {
+    pill.classList.add('verdict-high');
+    pill.textContent = 'High AI Likelihood';
+    sub.textContent = `Likely AI-generated · ${confidenceLabel(result.confidence)} confidence`;
+  }
+
+  // ── Warnings ──
+  const warnBox = document.getElementById('warningsBox');
+  if (result.warnings && result.warnings.length) {
+    warnBox.style.display = 'block';
+    warnBox.innerHTML = result.warnings.map(w => '⚠ ' + escapeHtml(w)).join('<br>');
+  } else {
+    warnBox.style.display = 'none';
+  }
+
+  // ── Metrics ──
+  renderMetrics(result);
+
+  // ── Insights ──
+  renderInsights(result);
+
+  // ── Highlight suspicious sentences ──
+  applyHighlights(result, originalText);
+}
+
+function confidenceLabel(c) {
+  return { high: 'High', medium: 'Medium', low: 'Low', insufficient: 'Insufficient' }[c] || c;
+}
+
+function renderMetrics(result) {
+  const area = document.getElementById('metricsArea');
+  const signals = result.signals || [];
+  if (!signals.length) {
+    area.innerHTML = '<div class="empty-state">No signals returned.</div>';
+    return;
+  }
+
+  // Map internal signal names → display labels + sub-tags
+  const displayMap = {
+    'Statistical/Stylometric Analysis': [
+      { key: 'burstinessScore', label: 'Sentence Burstiness & Variation', tag: s => s >= 60 ? 'Natural' : s >= 35 ? 'Moderate' : 'Uniform' },
+    ],
+    'Artifact & Hidden Character Detection': [
+      { key: 'artifactScore', label: 'Syntactic Artifacts', tag: s => s === 0 ? 'None' : s < 30 ? 'Minor' : 'Found' },
+    ],
+  };
+
+  let html = '';
+
+  // Try to derive sub-metrics from the statistical signal details
+  const stat = signals.find(s => s.type === 'statistical');
+  const art = signals.find(s => s.type === 'artifact');
+  const llm = signals.find(s => s.type === 'llm_judge');
+
+  const metrics = [];
+
+  if (stat) {
+    const d = stat.details || {};
+    const burstiness = (d.sentence_stats || {}).burstiness;
+    // burstiness_score mirrors backend: (0.5 - b) * 200 clamped — invert for display as "human-ness"
+    const burstScore = burstiness !== undefined ? Math.max(0, Math.min(100, Math.round((burstiness + 1) / 2 * 100))) : null;
+    if (burstScore !== null) {
+      metrics.push({
+        label: 'Sentence Burstiness & Variation',
+        value: burstScore,
+        tag: burstScore >= 60 ? 'Natural' : burstScore >= 35 ? 'Moderate' : 'Uniform',
+      });
+    }
+
+    const ttr = d.ttr;
+    if (ttr !== undefined) {
+      const ttrPct = Math.round(Math.min(100, ttr * 100));
+      metrics.push({
+        label: 'Vocabulary Richness (TTR)',
+        value: ttrPct,
+        tag: ttrPct >= 55 ? 'Diverse' : ttrPct >= 40 ? 'Moderate' : 'Limited',
+      });
+    }
+
+    const rep = d.repetition_score;
+    if (rep !== undefined) {
+      const repInv = Math.round(100 - rep);
+      metrics.push({
+        label: 'Phrase Repetition (inverse)',
+        value: repInv,
+        tag: rep >= 50 ? 'High repetition' : rep >= 25 ? 'Moderate' : 'Low',
+      });
+    }
+
+    metrics.push({
+      label: 'Statistical Signal (combined)',
+      value: Math.round(100 - stat.score),
+      tag: stat.score >= 60 ? 'AI-leaning' : stat.score >= 35 ? 'Mixed' : 'Human-leaning',
+    });
+  }
+
+  if (art) {
+    metrics.push({
+      label: 'Syntactic Artifacts',
+      value: Math.round(100 - Math.min(100, art.score)),
+      tag: art.score === 0 ? 'None' : art.score < 30 ? 'Minor' : 'Detected',
+    });
+  }
+
+  if (llm && llm.confidence !== 'insufficient') {
+    metrics.push({
+      label: 'LLM Judge',
+      value: Math.round(100 - llm.score),
+      tag: llm.score >= 60 ? 'AI-leaning' : llm.score >= 35 ? 'Mixed' : 'Human-leaning',
+    });
+  }
+
+  for (const m of metrics) {
+    const cls = m.value >= 60 ? '' : m.value >= 35 ? 'warn' : 'bad';
+    html += `
+      <div class="metric">
+        <div class="metric-head">
+          <span class="metric-name">${escapeHtml(m.label)}</span>
+          <span class="metric-val">${m.value}%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${m.value}%"></div></div>
+        <div class="metric-tag">${escapeHtml(m.tag)}</div>
+      </div>`;
+  }
+
+  area.innerHTML = html;
+}
+
+function renderInsights(result) {
+  const area = document.getElementById('insightsArea');
+  const items = [];
+
+  for (const sig of (result.signals || [])) {
+    for (const ev of (sig.evidence || [])) {
+      items.push({ text: ev, kind: classifyEvidence(ev, sig) });
+    }
+  }
+
+  if (!items.length) {
+    area.innerHTML = '<div class="empty-state" style="padding:8px 0">No insights.</div>';
+    return;
+  }
+
+  area.innerHTML = items.map(it => `
+    <div class="insight-item ${it.kind}">
+      <span class="ic">${it.kind === 'good' ? '✓' : it.kind === 'warn' ? '⚠' : '✕'}</span>
+      <span>${escapeHtml(it.text)}</span>
+    </div>`).join('');
+}
+
+function classifyEvidence(ev, sig) {
+  const low = ev.toLowerCase();
+  if (low.includes('consistent with human') || low.includes('no hidden')) return 'good';
+  if (low.includes('short') || low.includes('low confidence')) return 'warn';
+  if (sig.score >= 60) return 'warn';
+  return 'warn';
+}
+
+// ── Highlighting ──
+function applyHighlights(result, originalText) {
+  // Collect sentences flagged in evidence is not directly available;
+  // we highlight sentences containing transition/filler overuse heuristics
+  // by re-splitting. Artifact highlights come from the artifact signal.
+  const sentences = originalText.match(/[^.!?]+[.!?]+/g) || [originalText];
+  const transitionWords = ['furthermore','moreover','additionally','consequently','therefore','however','nevertheless','in conclusion','to summarize','overall','it is worth noting','it should be noted'];
+  const artSig = (result.signals || []).find(s => s.type === 'artifact');
+  const hasArtifacts = artSig && (artSig.details || {}).whitespace_count > 0;
+
+  let html = '';
+  for (const sent of sentences) {
+    const lower = sent.toLowerCase();
+    const transCount = transitionWords.filter(w => lower.includes(w)).length;
+    let processed = escapeHtml(sent);
+    if (hasArtifacts) {
+      processed = processed.replace(/[​-‏﻿⁠-⁤]/g, '<span class="artifact-hl" title="Hidden character">$0</span>');
+    }
+    if (transCount >= 1 && sent.trim().length > 8) {
+      html += `<span class="suspicious" title="Contains ${transCount} transition/filler phrase(s)">${processed}</span>`;
+    } else {
+      html += processed;
+    }
+  }
+  // Any trailing text not ending with punctuation
+  const joined = sentences.join('');
+  if (joined.length < originalText.length) {
+    html += escapeHtml(originalText.slice(joined.length));
+  }
+
+  hl.innerHTML = html;
+  highlightMode = true;
+  ta.style.display = 'none';
+  hl.style.display = 'block';
+}
+
+function exitHighlight() {
+  highlightMode = false;
+  ta.style.display = 'block';
+  hl.style.display = 'none';
+}
+
+// Click highlighted text to go back to editing
+hl.addEventListener('click', () => {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) exitHighlight();
+});
+
+// ── Results reset ──
+function resetResults() {
+  document.getElementById('meterArc').style.strokeDashoffset = 408;
+  document.getElementById('meterPct').textContent = '—';
+  const pill = document.getElementById('verdictPill');
+  pill.className = 'verdict-pill verdict-none';
+  pill.textContent = 'Awaiting analysis';
+  document.getElementById('verdictSub').textContent = 'Paste text and click "Analyze Text"';
+  document.getElementById('warningsBox').style.display = 'none';
+  document.getElementById('metricsArea').innerHTML = '<div class="empty-state">Run an analysis to see the detailed metric breakdown.</div>';
+  document.getElementById('insightsArea').innerHTML = '<div class="empty-state" style="padding:8px 0">Insights will appear here after analysis.</div>';
+}
+
+// ── Export & Copy ──
+function buildSummaryText() {
+  if (!lastResult) return null;
+  const r = lastResult;
+  const lines = [
+    `Premium AI Checker — Analysis Summary`,
+    `=====================================`,
+    `Overall AI Likelihood: ${r.overall_score}/100 (${r.confidence} confidence)`,
+    `Word count: ${r.word_count} · Characters: ${r.char_count}`,
+  ];
+  if (r.warnings && r.warnings.length) {
+    lines.push('', 'Warnings:');
+    r.warnings.forEach(w => lines.push('  ⚠ ' + w));
+  }
+  lines.push('', 'Signal Breakdown:');
+  for (const s of (r.signals || [])) {
+    lines.push(`  • ${s.name}: ${s.score}/100 (${s.confidence})`);
+    (s.evidence || []).forEach(e => lines.push(`      – ${e}`));
+  }
+  lines.push('', 'Generated by Premium AI Checker v1.0 · Likelihood estimates only — not proof of authorship.');
+  return lines.join('\n');
+}
+
+async function copySummary() {
+  const text = buildSummaryText();
+  if (!text) { showToast('Nothing to copy yet — run an analysis first'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('✓ Summary copied to clipboard');
+  } catch {
+    // pywebview fallback
+    const tmp = document.createElement('textarea');
+    tmp.value = text;
+    document.body.appendChild(tmp);
+    tmp.select();
+    document.execCommand('copy');
+    tmp.remove();
+    showToast('✓ Summary copied to clipboard');
+  }
+}
+
+function exportReport() {
+  const text = buildSummaryText();
+  if (!text) { showToast('Nothing to export yet — run an analysis first'); return; }
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'premium-ai-checker-report.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Report downloaded');
+}
+
+// ── Helpers ──
+function setStatus(msg, kind) {
+  statusBar.textContent = msg;
+  statusBar.className = 'status-bar' + (kind ? ' ' + kind : '');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Initial state
+updateWordCount();
+</script>
+</body>
+</html>
